@@ -6,4 +6,4 @@ services:
     startCommand: gunicorn app:app
     envVars:
       - key: MONGO_URI
-        placeholder: "mongodb+srv://admin:<pass>@cluster.mongodb.net/Nexus"
+        sync: false
