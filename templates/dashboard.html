@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+{% block navbar %}{% endblock %}
+{% block title %}Dashboard | {{ name }}{% endblock %}
+{% block content %}
+<style> 
+    .main-content { padding-top: 0 !important; } 
+    .hidden { display: none !important; } 
+    .sos-alert-card { border-left: 5px solid var(--danger); background: rgba(239, 68, 68, 0.1) !important; animation: pulseRed 2s infinite; }
+    .avatar-init { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; background: var(--primary); flex-shrink: 0; font-size: 14px; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    .bg-purple { background: #8b5cf6 !important; }
+    .bg-blue { background: #3b82f6 !important; }
+    .bg-green { background: #10b981 !important; }
+    .gap-1 { gap: 0.5rem; }
+    @keyframes pulseRed { 
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+</style>
+<div class="app-container">
+    <!-- 1. NAVIGATION -->
+    <nav class="nav-sidebar">
+        <div class="nav-icon active" title="Dashboard" onclick="switchTab('overview', this)"><i class="fa-solid fa-house"></i></div>
+        
+        <!-- Shared Features -->
+        {% if role in ['student', 'staff', 'admin', 'driver'] %}
+        <div class="nav-icon" title="Bus Tracker" onclick="switchTab('bus', this)"><i class="fa-solid fa-bus"></i></div>
+        {% endif %}
+
+        {% if role in ['student', 'staff', 'admin'] %}
+        <div class="nav-icon" title="Faculty" onclick="switchTab('staff-locator', this)"><i class="fa-solid fa-chalkboard-user"></i></div>
+        {% endif %}
+
+        <div class="nav-icon" title="Cafeteria" onclick="switchTab('cafe', this)"><i class="fa-solid fa-utensils"></i></div>
+
+        <!-- Role Specific Features -->
+        {% if role in ['canteen', 'admin'] %}
+        <div class="nav-icon" title="Manage Orders" onclick="switchTab('canteen-orders', this)"><i class="fa-solid fa-receipt"></i></div>
+        {% endif %}
+
+        {% if role in ['security', 'admin'] %}
+        <div class="nav-icon" title="Security Console" onclick="switchTab('security-sos', this)"><i class="fa-solid fa-shield-halved"></i></div>
+        {% endif %}
+
+        <div class="nav-icon" title="Safety & Issues" onclick="switchTab('safety', this)"><i class="fa-solid fa-shield-heart"></i></div>
+        <div class="mt-auto nav-icon" title="Logout" onclick="window.location.href='/logout'"><i class="fa-solid fa-power-off"></i></div>
+    </nav>
+
+    <!-- 2. CONTENT AREA -->
+    <main class="main-app-area">
+        <header class="dashboard-header glass-card d-flex jc-between ai-center">
+            <div class="user-info">
+                <h2 class="gradient-text m-0">Nexus Control</h2>
+                <span class="badge label-role">{{ role|upper }} Access Level</span>
+            </div>
+            <div class="actions">
+                <span class="text-sm mr-1">Welcome, {{ name }}</span>
+            </div>
+        </header>
+
+        <div class="app-grid" id="app-grid-main">
+            <aside class="context-drawer">
+                
+                <!-- GLOBAL VIEW: Overview & Issues -->
+                <div id="panel-overview" class="drawer-panel active glass-card">
+                    <h4>Campus Pulse</h4>
+                    <div class="search-box mt-1"><i class="fa-solid fa-search"></i><input type="text" placeholder="Quick Search..." oninput="onSearch(this.value)"></div>
+                    <div class="mt-2">
+                        <h5>Public Issues</h5>
+                        <ul id="public-issues-list" class="clean-list hover-list text-sm"></ul>
+                    </div>
+                </div>
+
+                <!-- ROLE: Canteen (Order Feed) -->
+                {% if role in ['canteen', 'admin'] %}
+                <div id="panel-canteen-orders" class="drawer-panel glass-card">
+                    <h4>Kitchen Sync</h4>
+                    <p class="text-xs text-muted mb-1">Live Feed of Pending Orders</p>
+                    <div id="order-feed" class="order-list">
+                        <!-- Populated by JS -->
+                        <div class="text-center p-2 opacity-50">Checking for orders...</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- ROLE: Security (SOS Monitor) -->
+                {% if role in ['security', 'admin'] %}
+                <div id="panel-security-sos" class="drawer-panel glass-card">
+                    <h4>Emergency Response</h4>
+                    <div id="sos-feed" class="sos-list mt-1">
+                        <!-- Populated by JS -->
+                        <div class="text-center p-2 opacity-50 text-success"><i class="fa-solid fa-check-circle"></i> Clear (No Active Alerts)</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- STANDARD: Bus / Staff / Cafe / Safety -->
+                <div id="panel-bus" class="drawer-panel glass-card">
+                    <h4>Live Routes</h4>
+                    <ul id="live-buses-list" class="clean-list hover-list mt-1"></ul>
+                    {% if role == 'driver' %}
+                    <div class="driver-controls border-top pt-1 mt-1">
+                        <select class="glass-select w-100 mb-1" id="driver-route"><option>Route N1</option><option>Route S2</option></select>
+                        <button class="btn btn-primary w-100" id="driver-start-btn">Go Live</button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div id="panel-staff-locator" class="drawer-panel glass-card">
+                    <h4>Staff Locator</h4>
+                    <ul id="staff-sync-list" class="clean-list hover-list mt-1"></ul>
+                    {% if role == 'staff' %}
+                    <div class="mt-1 border-top pt-1">
+                        <select class="glass-select w-100 mb-1" id="staff-checkin-room"><option>Main Lab</option><option>Library</option><option>Admin</option></select>
+                        <button class="btn btn-primary w-100" onclick="checkInStaff()">Check-in</button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div id="panel-cafe" class="drawer-panel glass-card">
+                    <h4>Cafeteria</h4>
+                    <div class="input-field mb-1"><i class="fa-solid fa-map-pin"></i><input type="text" id="cafe-delivery" placeholder="Deliver to Dept?"></div>
+                    <ul id="cafe-menu" class="clean-list hover-list"></ul>
+                </div>
+
+                <div id="panel-safety" class="drawer-panel glass-card">
+                    <h4>Campus Safety</h4>
+                    <button class="btn btn-danger w-100 mb-1 pulse-hover" onclick="sendSOS()"><i class="fa-solid fa-warning"></i> TRIGGER SOS</button>
+                    <div class="border-top pt-1 text-sm">
+                        <b>Report Issue</b>
+                        <input type="text" id="issue-msg" class="glass-select w-100 mt-1" placeholder="e.g. Water leak at Lab 1">
+                        <button class="btn btn-outline w-100 mt-1" onclick="submitIssue()">Post Publicly</button>
+                    </div>
+                </div>
+
+            </aside>
+
+            <section class="map-container glass-card" id="map-section" style="position: relative;">
+                <div id="nexus-map" style="height: 100%; border-radius: 12px; z-index: 1;"></div>
+                
+                <!-- VISION TOGGLE OVERLAY -->
+                <div class="map-vision-toggle glass-card p-1">
+                    <b class="text-xs opacity-50 block mb-1">MAP VISION</b>
+                    <label class="switch-row d-flex jc-between ai-center">
+                        <span class="text-xs">Buses</span>
+                        <input type="checkbox" id="toggle-buses" checked onchange="updateMarkerVision()">
+                    </label>
+                    <label class="switch-row d-flex jc-between ai-center mt-1">
+                        <span class="text-xs">Staff</span>
+                        <input type="checkbox" id="toggle-staff" checked onchange="updateMarkerVision()">
+                    </label>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<style>
+    .map-vision-toggle { position: absolute; top: 15px; right: 15px; z-index: 1000; width: 130px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); }
+    .switch-row { cursor: pointer; transition: 0.2s; padding: 2px 4px; border-radius: 4px; }
+    .switch-row:hover { background: rgba(255,255,255,0.05); }
+    .switch-row input { width: 32px; height: 16px; -webkit-appearance: none; background: #334155; border-radius: 10px; position: relative; outline: none; transition: 0.3s; cursor: pointer; }
+    .switch-row input:checked { background: var(--primary); }
+    .switch-row input:before { content: ''; position: absolute; width:12px; height:12px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: 0.3s; }
+    .switch-row input:checked:before { left: 18px; }
+    .bg-bus { background: #3b82f6 !important; }
+    .bg-purple { background: #8b5cf6 !important; }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var map = L.map('nexus-map', {zoomControl: false}).setView([9.2925, 77.7015], 14);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+        console.log("Admin Console Active: Role is {{ role }}");
+
+        let markers = { buses: {}, staff: {}, sos: {} };
+        const iconSet = {
+            bus: () => L.divIcon({html: '<i class="fa-solid fa-bus text-primary fa-lg"></i>', className:''}),
+            staff: () => L.divIcon({html: '<div style="background:#8b5cf6; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 10px #8b5cf6"></div>', className:''}),
+            sos: () => L.divIcon({html: '<i class="fa-solid fa-circle-exclamation text-danger fa-beat fa-xl"></i>', className:''}),
+            issue: () => L.divIcon({html: '<i class="fa-solid fa-triangle-exclamation text-warning"></i>', className:''})
+        };
+
+        window.updateMarkerVision = () => {
+             const showBuses = document.getElementById('toggle-buses').checked;
+             const showStaff = document.getElementById('toggle-staff').checked;
+             
+             Object.values(markers.buses).forEach(m => showBuses ? m.addTo(map) : map.removeLayer(m));
+             Object.values(markers.staff).forEach(m => showStaff ? m.addTo(map) : map.removeLayer(m));
+        };
+
+        window.switchTab = function(t, el) {
+            document.querySelectorAll('.nav-icon').forEach(i => i.classList.remove('active'));
+            document.querySelectorAll('.drawer-panel').forEach(p => p.classList.remove('active'));
+            el.classList.add('active'); 
+            const panel = document.getElementById('panel-' + t);
+            if(panel) panel.classList.add('active');
+            
+            const mapSec = document.getElementById('map-section');
+            if(t === 'cafe' || t === 'canteen-orders') { mapSec.classList.add('hidden'); }
+            else { mapSec.classList.remove('hidden'); map.invalidateSize(); }
+        }
+
+        async function pollData() {
+            try {
+                // Bus & Staff (Global)
+                const bRes = await fetch('/api/bus/locations'); const bData = await bRes.json();
+                const bList = document.getElementById('live-buses-list'); bList.innerHTML = '';
+                const showBuses = document.getElementById('toggle-buses').checked;
+                
+                bData.buses.forEach(b => {
+                    const initial = b.bus_name.charAt(0).toUpperCase();
+                    const marker = markers.buses[b.bus_id] || L.marker([b.lat, b.lng], {icon: iconSet.bus()});
+                    if(showBuses) marker.addTo(map);
+                    marker.setLatLng([b.lat, b.lng]).bindPopup(`<b>🚌 ${b.bus_name}</b><br>Route: <b>${b.route}</b>`);
+                    markers.buses[b.bus_id] = marker;
+                    
+                    bList.innerHTML += `<li class="d-flex ai-center gap-1" onclick="flyToLoc('buses', '${b.bus_id}', [${b.lat},${b.lng}], 17);">
+                        <div class="avatar-init bg-bus">${initial}</div>
+                        <div><b>${b.bus_name}</b><br><small class="opacity-50 text-xs">${b.route}</small></div>
+                    </li>`;
+                });
+
+                const sRes = await fetch('/api/staff/presence'); const sData = await sRes.json();
+                const sList = document.getElementById('staff-sync-list'); sList.innerHTML = '';
+                const showStaff = document.getElementById('toggle-staff').checked;
+
+                sData.staff.forEach(s => {
+                    const l = s.location;
+                    const initial = s.user_name.charAt(0).toUpperCase();
+                    const marker = markers.staff[s.user_name] || L.marker(l, {icon: iconSet.staff()});
+                    if(showStaff) marker.addTo(map);
+                    marker.setLatLng(l).bindPopup(`<b>🎓 ${s.user_name}</b><br>Room: <b>${s.room_name}</b><br>Currently: <i>${s.status}</i>`);
+                    markers.staff[s.user_name] = marker;
+                    
+                    sList.innerHTML += `<li class="d-flex ai-center gap-1" onclick="flyToLoc('staff', '${s.user_name}', [${l[0]},${l[1]}], 19);">
+                        <div class="avatar-init bg-purple">${initial}</div>
+                        <div><b>${s.user_name}</b><br><small class="opacity-50 text-xs">${s.room_name}</small></div>
+                    </li>`;
+                });
+
+                // Issues (Global)
+                const iRes = await fetch('/api/issues/all'); const iData = await iRes.json();
+                const iList = document.getElementById('public-issues-list'); iList.innerHTML = '';
+                iData.issues.forEach(iss => {
+                    const colorClass = iss.status === 'Solved' ? 'text-success' : 'text-warning';
+                    const nextStatus = iss.status === 'Solved' ? 'Open' : 'Solved';
+                    iList.innerHTML += `<li class="d-flex jc-between ai-center">
+                        <span><span class="${colorClass}">[${iss.status}]</span> ${iss.message}</span>
+                        <button class="btn btn-outline btn-xs" onclick="updateReportStatus('${iss.message}', '${nextStatus}')">Toggle</button>
+                    </li>`;
+                });
+
+                // SOS (Security/Admin)
+                {% if role in ['security', 'admin'] %}
+                const sosRes = await fetch('/api/sos/all'); const sosData = await sosRes.json();
+                const sosList = document.getElementById('sos-feed'); 
+                
+                const activeSosNames = sosData.sos.map(s => s.user_name);
+                Object.keys(markers.sos).forEach(name => {
+                    if(!activeSosNames.includes(name)) { map.removeLayer(markers.sos[name]); delete markers.sos[name]; }
+                });
+
+                if(sosData.sos && sosData.sos.length > 0) {
+                    sosList.innerHTML = '';
+                    sosData.sos.forEach(s => {
+                        const l = s.location;
+                        if(s.status === 'Handled') return;
+                        if(!markers.sos[s.user_name]) markers.sos[s.user_name] = L.marker([l.lat, l.lng], {icon: iconSet.sos()}).addTo(map).bindPopup("<b class='text-danger'>🚨 SOS: " + s.user_name + "</b><br>Location confirmed!");
+                        sosList.innerHTML += `<div class="glass-card sos-alert-card p-1 mt-1 border-left-danger">
+                            <b class="text-danger flex jc-between ai-center"><i class="fa-solid fa-bolt"></i> ALERT: ${s.user_name}</b><br>
+                            <div class="d-flex gap-1 mt-1">
+                                <button class="btn btn-primary btn-sm flex-grow-1" onclick="map.flyTo([${l.lat},${l.lng}],18, {duration: 1.5}); markers.sos['${s.user_name}'].openPopup();">TRACKING</button>
+                                <button class="btn btn-success btn-sm" onclick="updateReportStatus('${s.message}', 'Handled');">RESOLVED</button>
+                            </div>
+                        </div>`;
+                    });
+                }
+                {% endif %}
+
+                // Orders (Canteen/Admin)
+                {% if role in ['canteen', 'admin'] %}
+                const oRes = await fetch('/api/orders/all'); const oData = await oRes.json();
+                const oList = document.getElementById('order-feed');
+                if(oData.orders && oData.orders.length > 0) {
+                    oList.innerHTML = '';
+                    oData.orders.forEach(o => {
+                        const isDone = (o.status === 'Delivered');
+                        oList.innerHTML += `<div class="glass-card kitchen-job-card p-1 mt-1 ${isDone ? 'opacity-30' : ''}">
+                            <div class="d-flex jc-between ai-center mb-1">
+                                 <div><b class="text-primary">${o.item}</b> <small class="opacity-50">(${o.user_name})</small></div>
+                                 <b class="text-xs text-uppercase ${isDone ? 'text-success' : 'text-warning'}">${o.status}</b>
+                            </div>
+                            <div class="kitchen-controls d-flex gap-1">
+                                <button class="btn btn-outline btn-xs flex-grow-1" onclick="updateOrderStatus('${o.user_name}', '${o.item}', 'Preparing')">PREP</button>
+                                <button class="btn btn-warning btn-xs flex-grow-1" onclick="updateOrderStatus('${o.user_name}', '${o.item}', 'Ready')">READY</button>
+                                <button class="btn btn-success btn-xs flex-grow-1" onclick="updateOrderStatus('${o.user_name}', '${o.item}', 'Delivered')">DONE</button>
+                            </div>
+                            <small class="text-xs opacity-50 block mt-1">Dept: ${o.dept}</small>
+                        </div>`;
+                    });
+                }
+                {% endif %}
+            } catch(e) { console.error("Polling Error: ", e); }
+        }
+        setInterval(pollData, 4000); pollData();
+
+        // Management UI Helpers
+        window.flyToLoc = (type, id, loc, zoom) => {
+            map.flyTo(loc, zoom, {duration: 1.5});
+            if(markers[type] && markers[type][id]) {
+                setTimeout(() => markers[type][id].openPopup(), 1500);
+            }
+        };
+
+        window.updateOrderStatus = (user, item, status) => {
+            if(!status) return;
+            fetch('/api/order/update_status', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({user_name: user, item: item, status: status})})
+            .then(()=>pollData());
+        };
+
+        window.updateReportStatus = (msg, status) => {
+            fetch('/api/report/update_status', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message: msg, status: status})})
+            .then(()=>pollData());
+        };
+
+        window.sendSOS = () => { if(confirm("Trigger Emergency SOS?")) navigator.geolocation.getCurrentPosition(p => 
+            fetch('/api/report', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type:'SOS', lat:p.coords.latitude, lng:p.coords.longitude})})
+            .then(()=>alert("Police & Security Notified!"))); 
+        };
+        window.submitIssue = () => fetch('/api/report', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type:'Issue', message: document.getElementById('issue-msg').value, lat:9.29, lng:77.7, status:'Open'})})
+            .then(()=> { alert("Issue Shared with Campus."); document.getElementById('issue-msg').value=''; pollData(); });
+
+        {% if role == 'staff' %}
+        window.checkInStaff = () => fetch('/api/staff/checkin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({room_name: document.getElementById('staff-checkin-room').value, location: [9.293, 77.701]})})
+            .then(()=>alert("Presence active on map."));
+        {% endif %}
+
+        // Cafe Gourmet Logic
+        async function initCafe() {
+            try {
+                const r = await fetch('/api/cafeteria'); const d = await r.json();
+                document.getElementById('cafe-menu').innerHTML = d.menu.map(i => `<li class="glass-card food-menu-card p-1 mb-1 d-flex jc-between ai-center">
+                    <div>
+                        <span class="badge badge-pill bg-${i.badge} text-xs mb-1">${i.cat}</span><br>
+                        <b class="text-lg">${i.item}</b><br>
+                        <small class="text-xs opacity-70">${i.desc || ''}</small><br>
+                        <b class="text-primary mt-1 block">${i.price}</b>
+                    </div>
+                    <button class="btn btn-primary" onclick="placeOrder('${i.item}')">ORDER</button></li>`).join('');
+            } catch(e) {}
+        }
+        window.placeOrder = (it) => {
+            const dest = document.getElementById('cafe-delivery').value || 'Cafe Counter';
+            fetch('/api/order', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item:it, dept: dest})})
+            .then(()=>alert(`${it} Order Received! Sending to ${dest}.`));
+        }
+        initCafe();
+
+        window.onSearch = (q) => { if(q.length>2) fetch('/api/search?q='+q).then(r=>r.json()).then(d=>{ if(d.results.length>0) map.flyTo(d.results[0].location, 18); }); };
+    });
+</script>
+{% endblock %}

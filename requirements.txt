@@ -1,0 +1,6 @@
+Flask
+pymongo
+flask-login
+werkzeug
+gunicorn
+python-dotenv

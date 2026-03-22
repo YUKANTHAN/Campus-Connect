@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Home | Campus Connect{% endblock %}
+
+{% block content %}
+<section class="hero-section text-center">
+    <div class="glass-card hero-card">
+        <h1 class="gradient-text fade-in-up">Redefining Campus Navigation</h1>
+        <p class="subtitle fade-in-up delay-1">Real-time bus tracking and intelligent campus mapping all in one unified, seamless experience.</p>
+        <div class="cta-group fade-in-up delay-2">
+            <a href="{{ url_for('register') }}" class="btn btn-primary pulse-hover">Get Started</a>
+            <a href="#features" class="btn btn-outline">Explore Features</a>
+        </div>
+    </div>
+</section>
+
+<section id="features" class="features-section">
+    <div class="features-grid">
+        <div class="glass-card feature-card float-anim">
+            <i class="fa-solid fa-route feature-icon gradient-text"></i>
+            <h3>Campus Navigation</h3>
+            <p>Interactive 3D-like map, point-to-point directions, and rich POI search built right into the app.</p>
+        </div>
+        <div class="glass-card feature-card float-anim delay-1">
+            <i class="fa-solid fa-bus-simple feature-icon gradient-text"></i>
+            <h3>Live Bus Tracking</h3>
+            <p>Real-time updates, route overlays, and accurate ETA predictions for all college transport services.</p>
+        </div>
+        <div class="glass-card feature-card float-anim delay-2">
+            <i class="fa-solid fa-compass feature-icon gradient-text"></i>
+            <h3>Unified Experience</h3>
+            <p>Your favorite spots and custom alerts integrated natively. Stop switching between fragmented maps.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

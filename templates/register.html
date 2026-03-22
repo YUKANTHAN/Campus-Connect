@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up | Campus Connect{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper flex-center">
+    <div class="glass-card auth-card slide-up-anim">
+        <h2 class="gradient-text text-center">Join the Campus</h2>
+        <p class="text-center subtitle">Connect with the navigation standard directly.</p>
+        
+        <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+            <div class="input-group">
+                <label for="name">Full Name</label>
+                <div class="input-field">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="name" name="name" placeholder="John Doe" required>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label for="email">Student Email</label>
+                <div class="input-field">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" id="email" name="email" placeholder="email@college.edu" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Password</label>
+                <div class="input-field">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" id="password" name="password" placeholder="••••••••" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="role">Select Role</label>
+                <div class="input-field">
+                    <i class="fa-solid fa-id-badge"></i>
+                    <select id="role" name="role" class="glass-select" required>
+                        <option value="student">Student / Visitor</option>
+                        <option value="staff">Faculty / Staff Member</option>
+                        <option value="canteen">Canteen Manager</option>
+                        <option value="driver">Bus Driver</option>
+                        <option value="security">Campus Security</option>
+                        <option value="admin">System Admin</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary pulse-hover w-100 mt-2">Create Account</button>
+        </form>
+
+        <p class="text-center mt-2 border-top pt-2">
+            Already have an account? <a href="{{ url_for('login') }}" class="gradient-text gradient-link">Sign in here</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In | Campus Connect{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper flex-center">
+    <div class="glass-card auth-card slide-up-anim">
+        <h2 class="gradient-text text-center">Welcome Back</h2>
+        <p class="text-center subtitle">Sign in to your campus dashboard.</p>
+        
+        <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+            <div class="input-group">
+                <label for="email">Student Email</label>
+                <div class="input-field">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" id="email" name="email" placeholder="email@college.edu" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Password</label>
+                <div class="input-field">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" id="password" name="password" placeholder="••••••••" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary pulse-hover w-100 mt-2">Log In</button>
+        </form>
+
+        <p class="text-center mt-2 border-top pt-2">
+            Don't have an account? <a href="{{ url_for('register') }}" class="gradient-text gradient-link">Sign up</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
