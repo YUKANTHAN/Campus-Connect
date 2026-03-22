@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: nexus-campus-connect
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: MONGO_URI
+        placeholder: "mongodb+srv://admin:<pass>@cluster.mongodb.net/Nexus"
